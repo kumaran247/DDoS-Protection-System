@@ -1,6 +1,16 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { FaPlay, FaStop, FaExclamationTriangle } from 'react-icons/fa';
+import {
+  FaPlay,
+  FaStop,
+  FaExclamationTriangle,
+  FaTerminal,
+  FaBolt,
+  FaRandom,
+  FaServer,
+  FaShieldAlt,
+  FaSlidersH,
+} from 'react-icons/fa';
 import { trafficAPI } from '../services/api';
 import getSocket from '../services/socket';
 
@@ -99,119 +109,278 @@ const TrafficSimulator = () => {
     }
   };
 
+  const handleQuickPreset = (type, reqs, rate) => {
+    setForm({
+      ...form,
+      attackType: type,
+      numRequests: String(reqs),
+      requestRate: String(rate),
+    });
+  };
+
+  const generateRandomIp = () => {
+    const ip = `${Math.floor(Math.random() * 220) + 1}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`;
+    setForm({ ...form, sourceIp: ip });
+  };
+
   return (
-    <div className="page-container">
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-3xl font-bold gradient-text mb-2">Traffic Simulator</h1>
-        <p className="text-gray-400 mb-8">Simulate incoming network traffic and DDoS attacks</p>
+    <div className="page-container space-y-8">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+        {/* Header */}
+        <div className="flex flex-wrap justify-between items-end gap-4 pb-4 border-b border-cyber-border mb-8">
+          <div>
+            <span className="text-xs font-mono text-cyber-cyan font-bold uppercase tracking-wider block mb-1">
+              WAR-GAMES & ADVERSARY STRESS TESTING TERMINAL
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black font-cyber text-slate-100 tracking-wide">
+              Traffic & DDoS Simulator
+            </h1>
+            <p className="text-slate-400 text-xs sm:text-sm font-mono mt-1">
+              Inject synthetic baseline traffic or high-intensity volumetric attack vectors to test real-time defense layers.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs font-mono px-3 py-1.5 rounded-full bg-cyber-bg/80 border border-cyber-border">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                state.running ? 'bg-cyber-red animate-ping shadow-neon-red' : 'bg-slate-600'
+              }`}
+            />
+            <span className="text-slate-400">GENERATOR:</span>
+            <span
+              className={`font-bold ${
+                state.running ? 'text-cyber-red' : 'text-slate-400'
+              }`}
+            >
+              {state.status.toUpperCase()}
+            </span>
+          </div>
+        </div>
+
+        {/* Quick Vector Preset Buttons */}
+        <div className="mb-8 rounded-2xl p-4 sm:p-5 border border-cyan-500/20 glass-panel shadow-2xl">
+          <div className="flex items-center gap-2 mb-3 text-xs font-mono text-slate-400">
+            <FaBolt className="text-cyan-400" />
+            <span className="font-bold text-white uppercase tracking-wider">
+              QUICK THREAT SCENARIO PRESETS:
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => handleQuickPreset('HTTP Flood', 100, 80)}
+              className="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#0B101D] hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 text-cyan-300 font-semibold transition-colors"
+            >
+              HTTP GET/POST Flood (100 reqs)
+            </button>
+            <button
+              onClick={() => handleQuickPreset('SYN Flood', 150, 100)}
+              className="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#0B101D] hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 text-white font-semibold transition-colors"
+            >
+              TCP SYN Exhaustion (150 reqs)
+            </button>
+            <button
+              onClick={() => handleQuickPreset('Botnet Attack', 200, 120)}
+              className="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#0B101D] hover:bg-slate-800 border border-slate-800 hover:border-rose-500/50 text-rose-400 font-semibold transition-colors"
+            >
+              Distributed Botnet Swarm (200 reqs)
+            </button>
+            <button
+              onClick={() => handleQuickPreset('Normal Traffic', 50, 30)}
+              className="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#0B101D] hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/50 text-emerald-400 font-semibold transition-colors"
+            >
+              Organic Normal Baseline (50 reqs)
+            </button>
+          </div>
+        </div>
 
         <div className="grid lg:grid-cols-2 gap-8">
-          <div className="neon-card rounded-xl p-6">
-            <h2 className="text-lg font-bold mb-6">Simulation Parameters</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="text-sm text-gray-400 mb-1 block">Number of Requests</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  className="input-field"
-                  value={form.numRequests}
-                  onChange={(e) => setForm({ ...form, numRequests: e.target.value })}
-                />
+          {/* Left Console: Injection Controls */}
+          <div className="rounded-2xl p-6 border border-cyan-500/20 glass-panel shadow-2xl flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-6 pb-3 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <FaSlidersH className="text-cyan-400" />
+                  <h2 className="text-sm font-cyber font-bold text-white uppercase tracking-wider">
+                    Injection Parameters
+                  </h2>
+                </div>
+                <span className="text-[10px] font-mono text-cyan-400 font-bold">CONFIG // L3-L7</span>
               </div>
-              <div>
-                <label className="text-sm text-gray-400 mb-1 block">Request Rate (req/sec)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  className="input-field"
-                  value={form.requestRate}
-                  onChange={(e) => setForm({ ...form, requestRate: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-sm text-gray-400 mb-1 block">Source IP Address</label>
-                <input
-                  type="text"
-                  className="input-field mono"
-                  placeholder="192.168.1.1 (optional)"
-                  value={form.sourceIp}
-                  onChange={(e) => setForm({ ...form, sourceIp: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-sm text-gray-400 mb-1 block">Attack Type</label>
-                <select
-                  className="input-field"
-                  value={form.attackType}
-                  onChange={(e) => setForm({ ...form, attackType: e.target.value })}
-                >
-                  {attackTypes.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-mono text-slate-300 mb-1.5 block">
+                    Total Request Volume:{' '}
+                    <span className="text-cyan-400 font-bold">{form.numRequests} packets</span>
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    className="input-field"
+                    value={form.numRequests}
+                    onChange={(e) => setForm({ ...form, numRequests: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-mono text-slate-300 mb-1.5 block">
+                    Injection Velocity Rate:{' '}
+                    <span className="text-cyan-400 font-bold">{form.requestRate} req/sec</span>
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    className="input-field"
+                    value={form.requestRate}
+                    onChange={(e) => setForm({ ...form, requestRate: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="text-xs font-mono text-slate-300">
+                      Source IP Address (Origin Vector)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={generateRandomIp}
+                      className="text-[10px] font-mono text-cyan-400 hover:underline flex items-center gap-1 font-bold"
+                    >
+                      <FaRandom /> Random IP
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    className="input-field"
+                    placeholder="e.g. 185.220.101.5 (leave empty for random)"
+                    value={form.sourceIp}
+                    onChange={(e) => setForm({ ...form, sourceIp: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-mono text-slate-300 mb-1.5 block">
+                    Attack Signature Profile
+                  </label>
+                  <select
+                    className="input-field bg-[#0B101D] text-white"
+                    value={form.attackType}
+                    onChange={(e) => setForm({ ...form, attackType: e.target.value })}
+                  >
+                    {attackTypes.map((t) => (
+                      <option key={t} value={t} className="bg-[#0F172A] text-white">
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3 mt-6">
-              <button onClick={handleNormal} disabled={loading} className="btn-primary flex items-center gap-2">
-                <FaPlay /> Generate Normal Traffic
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-3 mt-8 pt-4 border-t border-slate-800">
+              <button
+                onClick={handleNormal}
+                disabled={loading}
+                className="btn-primary flex items-center gap-2 text-xs font-mono flex-1 min-w-[160px]"
+              >
+                <FaPlay className="text-[10px]" /> Generate Normal
               </button>
               <button
                 onClick={handleAttack}
                 disabled={loading}
-                className="px-6 py-3 rounded-lg font-semibold bg-red-600/80 hover:bg-red-600 flex items-center gap-2 transition-all"
+                className="btn-danger flex items-center gap-2 text-xs font-mono flex-1 min-w-[160px]"
               >
-                <FaExclamationTriangle /> Generate DDoS Traffic
+                <FaExclamationTriangle className="text-[10px]" /> Launch Attack
               </button>
-              <button onClick={handleStop} className="btn-outline flex items-center gap-2">
-                <FaStop /> Stop Simulation
+              <button
+                onClick={handleStop}
+                className="btn-outline flex items-center gap-2 text-xs font-mono"
+              >
+                <FaStop className="text-[10px] text-rose-400" /> Stop
               </button>
             </div>
           </div>
 
+          {/* Right Console: Live Telemetry & Log Table */}
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
-              <div className="neon-card rounded-xl p-5 text-center">
-                <p className="text-gray-400 text-sm">Live Request Count</p>
-                <p className="text-3xl font-bold text-cyber-cyan mono">{state.requestCount}</p>
-              </div>
-              <div className="neon-card rounded-xl p-5 text-center">
-                <p className="text-gray-400 text-sm">Live Status</p>
-                <p className={`text-lg font-bold ${state.running ? 'text-green-400' : 'text-gray-400'}`}>
-                  {state.status}
+              <div className="rounded-2xl p-5 text-center border border-cyan-500/20 glass-panel shadow-2xl">
+                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">
+                  CUMULATIVE REQUESTS
+                </span>
+                <p className="text-2xl sm:text-3xl font-bold font-mono text-cyan-400">
+                  {state.requestCount.toLocaleString()}
                 </p>
+                <span className="text-[10px] font-mono text-emerald-400 mt-1 block font-bold">
+                  SOCKET STREAM ACTIVE
+                </span>
+              </div>
+
+              <div className="rounded-2xl p-5 text-center border border-cyan-500/20 glass-panel shadow-2xl">
+                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">
+                  CURRENT GENERATOR STATE
+                </span>
+                <p
+                  className={`text-base sm:text-lg font-mono font-bold ${
+                    state.running ? 'text-rose-400' : 'text-slate-400'
+                  }`}
+                >
+                  {state.status.toUpperCase()}
+                </p>
+                <span className="text-[10px] font-mono text-slate-400 mt-1 block">
+                  {state.running ? 'INJECTING BURST PACKETS' : 'STANDBY // LISTENING'}
+                </span>
               </div>
             </div>
 
-            <div className="neon-card rounded-xl p-6">
-              <h3 className="font-bold mb-4">Traffic Logs</h3>
-              <div className="overflow-x-auto max-h-80 overflow-y-auto">
-                <table className="w-full text-sm">
+            {/* Live Buffer Table */}
+            <div className="rounded-2xl p-5 sm:p-6 border border-cyan-500/20 glass-panel shadow-2xl">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <FaServer className="text-cyan-400 text-xs" />
+                  <h3 className="font-cyber font-bold text-xs tracking-wider text-white">
+                    Raw Packet Stream Buffer
+                  </h3>
+                </div>
+                <span className="text-[10px] font-mono text-cyan-400 font-bold">
+                  {logs.length} EVENTS BUFFERED
+                </span>
+              </div>
+
+              <div className="overflow-x-auto max-h-96 overflow-y-auto font-mono text-xs">
+                <table className="w-full text-left">
                   <thead>
-                    <tr className="text-gray-400 border-b border-gray-700">
-                      <th className="text-left py-2">Time</th>
-                      <th className="text-left py-2">IP</th>
-                      <th className="text-left py-2">Req</th>
-                      <th className="text-left py-2">Type</th>
-                      <th className="text-left py-2">Status</th>
+                    <tr className="text-slate-400 border-b border-slate-800 uppercase tracking-wider text-[10px]">
+                      <th className="py-2.5 px-2">Time</th>
+                      <th className="py-2.5 px-2">Source IP</th>
+                      <th className="py-2.5 px-2">Reqs</th>
+                      <th className="py-2.5 px-2">Profile</th>
+                      <th className="py-2.5 px-2">Verdict</th>
                     </tr>
                   </thead>
                   <tbody>
                     {logs.map((log) => (
-                      <tr key={log._id} className="border-b border-gray-800 hover:bg-white/5">
-                        <td className="py-2 mono text-xs">
+                      <tr
+                        key={log._id}
+                        className="border-b border-slate-800/60 hover:bg-slate-800/40 transition-colors"
+                      >
+                        <td className="py-2.5 px-2 text-slate-400">
                           {new Date(log.timestamp).toLocaleTimeString()}
                         </td>
-                        <td className="py-2 mono text-xs">{log.ip}</td>
-                        <td className="py-2">{log.requests}</td>
-                        <td className="py-2">{log.type}</td>
-                        <td className="py-2">
-                          <span className={`text-xs px-2 py-0.5 rounded ${
-                            log.status === 'Blocked' ? 'bg-red-500/20 text-red-400' :
-                            log.status === 'Suspicious' ? 'bg-orange-500/20 text-orange-400' :
-                            'bg-green-500/20 text-green-400'
-                          }`}>
+                        <td className="py-2.5 px-2 text-cyan-400 font-bold">{log.ip}</td>
+                        <td className="py-2.5 px-2 text-slate-200">{log.requests}</td>
+                        <td className="py-2.5 px-2 text-slate-400">{log.type}</td>
+                        <td className="py-2.5 px-2">
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded font-bold ${
+                              log.status === 'Blocked'
+                                ? 'severity-critical'
+                                : log.status === 'Suspicious'
+                                ? 'severity-high'
+                                : 'severity-low'
+                            }`}
+                          >
                             {log.status}
                           </span>
                         </td>
@@ -220,7 +389,9 @@ const TrafficSimulator = () => {
                   </tbody>
                 </table>
                 {logs.length === 0 && (
-                  <p className="text-gray-500 text-center py-8">No traffic logs yet. Start a simulation.</p>
+                  <div className="text-center py-10 text-slate-400 font-mono text-xs">
+                    No simulation traffic generated yet. Click &quot;Generate Normal&quot; or &quot;Launch Attack&quot; above.
+                  </div>
                 )}
               </div>
             </div>

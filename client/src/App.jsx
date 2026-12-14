@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import Layout from './components/Layout';
@@ -16,7 +16,7 @@ function App() {
   return (
     <AuthProvider>
       <NotificationProvider>
-        <BrowserRouter>
+        <HashRouter>
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
@@ -27,10 +27,12 @@ function App() {
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/architecture" element={<Architecture />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/login" element={<Admin initialMode="login" />} />
+              <Route path="/register" element={<Admin initialMode="register" />} />
               <Route path="/reports" element={<Reports />} />
             </Route>
           </Routes>
-        </BrowserRouter>
+        </HashRouter>
       </NotificationProvider>
     </AuthProvider>
   );
